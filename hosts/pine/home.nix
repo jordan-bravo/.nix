@@ -92,7 +92,6 @@
     sessionPath = [
       "$HOME/.local/bin"
       "$HOME/.cargo/bin"
-      "/run/system-manager/sw/bin"
     ];
     sessionVariables = {
       # _JAVA_AWT_WM_NONREPARENTING = 1;
@@ -132,6 +131,7 @@
     ../../modules/home-manager/hm-workstation.nix
     ../../modules/home-manager/caps-escape.nix
     ./refresh-rate.nix
+    ./system-apply.nix
     # ../../modules/home-manager/i3status.nix
     # ../../modules/home-manager/kanata.nix
     # ../../modules/home-manager/kanshi.nix

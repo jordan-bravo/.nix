@@ -1,0 +1,9 @@
+# Power down the NVIDIA dGPU at boot.
+#
+# With nouveau blacklisted no driver binds to the card. Removing the
+# driverless PCI endpoint lets the parent PCIe port (00:06.2) runtime-
+# suspend the device into D3cold, saving power and reducing heat instead
+# of leaving the GPU idling at full power.
+#
+# Matches: vendor 0x10de (NVIDIA), class 0x030200 (3D controller).
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030200", ATTR{remove}="1"
