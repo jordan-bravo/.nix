@@ -338,6 +338,23 @@
   };
 
   home.file = {
+    # Override pop-launcher's COSMIC windows plugin so open windows (e.g. a
+    # terminal or browser tab titled "obsidian") rank below apps. Same dir name
+    # in ~/.local/share shadows the system plugin in /usr/libexec.
+    pop-launcher-cosmic-toplevel = {
+      target = ".local/share/pop-launcher/plugins/cosmic_toplevel/plugin.ron";
+      enable = true;
+      text = ''
+        (
+            name: "COSMIC Windows",
+            description: "Active windows controllable via Cosmic",
+            query: (persistent: true, priority: Low),
+            bin: (path: "/usr/libexec/pop-launcher/plugins/cosmic_toplevel/cosmic-toplevel"),
+            icon: Name("focus-windows-symbolic"),
+            long_lived: true,
+        )
+      '';
+    };
     dino-font-size-config = {
       target = ".var/app/im.dino.Dino/config/gtk-4.0/gtk.css";
       enable = true;
