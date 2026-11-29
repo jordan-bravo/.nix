@@ -178,7 +178,7 @@
       };
       # Home-Manager standalone configurations
       homeConfigurations = {
-        # Pine is running Pop!_OS with COSMIC desktop
+        # Pine is running Fedora COSMIC Atomic
         pine = home-manager.lib.homeManagerConfiguration {
           inherit pkgs; # equivalent to pkgs = pkgs;
           extraSpecialArgs = { inherit inputs; };
