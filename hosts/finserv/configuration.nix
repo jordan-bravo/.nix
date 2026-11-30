@@ -25,7 +25,6 @@
     9735
     9736
     3001
-    60845
   ];
   environment.systemPackages = with pkgs; [
     wireguard-tools
@@ -330,6 +329,25 @@
         RemainAfterExit = true;
         User = "main";
         ExecStart = "${config.services.tailscale.package}/bin/tailscale serve --bg --tcp=50001 tcp://127.0.0.1:50001";
+      };
+    };
+    # Exposes the mempool frontend (nix-bitcoin's nginx, bound to
+    # 127.0.0.1:60845) on the tailnet so punk's public nginx reverse proxy can
+    # reach it at finserv's tailnet address:60845. Raw TCP passthrough, so punk
+    # keeps speaking plain HTTP to it exactly as before the loopback binding.
+    tailscale-serve-mempool = {
+      description = "Expose mempool frontend via Tailscale Serve";
+      after = [
+        "tailscaled.service"
+        "nginx.service"
+      ];
+      wants = [ "tailscaled.service" ];
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        User = "main";
+        ExecStart = "${config.services.tailscale.package}/bin/tailscale serve --bg --tcp=60845 tcp://127.0.0.1:60845";
       };
     };
   };
