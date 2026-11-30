@@ -1,11 +1,16 @@
-{ inputs, pkgs, ... }:
+{ config, inputs, pkgs, ... }:
 
 {
   imports = [
     ./hardware-configuration.nix
+    ./card-reader-pm.nix
+    ./lid-resync.nix
     ./lid-watchdog.nix
     ./maple-agent.nix
+    ./psr-enable.nix
+    ./home-wifi.nix
     ./ucsi-flood-watchdog.nix
+    ./vocaster.nix
     ../../modules/nixos/nixos-all.nix
     ../../modules/nixos/nixos-workstation.nix
     # inputs.xremap-flake.nixosModules.default
@@ -20,11 +25,39 @@
   # resume (black screen, hard poweroff required; tested 2026-07-09).
   # This machine must use the default s2idle.
 
-  # Lid close: suspend now, hibernate later. With HibernateDelaySec unset,
-  # systemd estimates battery drain and hibernates before the battery runs
-  # low (on AC it stays suspended). Resume from hibernate cold-boots and
-  # reloads RAM from swap, so it avoids the broken S3 resume path.
+  # Stop the EC from waking the CPU during s2idle. Without this, the EC keeps
+  # sending battery/AC status events (_Q06/_Q07) while asleep; each one queues
+  # a power_supply uevent that frozen userspace can't consume. After long
+  # sleeps over 1,000 pile up, and at resume upower/udev re-read BAT0/AC0
+  # for each, flooding the EC. The EC also runs the keyboard, so typing on the
+  # lock screen froze for 10-30 s (diagnosed 2026-11-11).
+  # Trade-off: opening the lid no longer wakes the laptop; press a key or the
+  # power button. systemd's suspend-then-hibernate is unaffected: BAT0 has no
+  # ACPI alarm, so it uses RTC timer wakeups instead.
+  # (Panel self-refresh is enabled by ./psr-enable.nix, not a kernel param.)
+  boot.kernelParams = [ "acpi.ec_no_wakeup=1" ];
+
+  # Lid close: suspend now, hibernate later. Resume from hibernate cold-boots
+  # and reloads RAM from swap, so it avoids the broken S3 resume path.
   services.logind.settings.Login.HandleLidSwitch = "suspend-then-hibernate";
+
+  # Hibernate after 1 h of suspend on battery; stay suspended on AC.
+  # s2idle here costs ~1.2-1.7 %/h. HibernateDelaySec used to be unset
+  # (battery-estimate mode), which only hibernates near empty: one 27.7 h
+  # suspend on 2026-11-20 went 93 % -> 69 % and never hibernated.
+  systemd.sleep.settings.Sleep = {
+    HibernateDelaySec = "1h";
+    HibernateOnACPower = false;
+  };
+
+  # Make every suspend (GNOME idle, menu, `systemctl suspend`) a
+  # suspend-then-hibernate, not just lid close. GNOME idle requests plain
+  # suspend, which never hibernates (e.g. 4 h idle suspend on 2026-11-22).
+  # suspend.target is still reached, so post-resume hooks on it keep working.
+  systemd.services.systemd-suspend.serviceConfig.ExecStart = [
+    ""
+    "${config.systemd.package}/lib/systemd/systemd-sleep suspend-then-hibernate"
+  ];
   # HandleLidSwitchDocked is deliberately left at its default of "ignore" so
   # clamshell use with an external monitor keeps working. That default is also
   # why a lid close while docked can silently do nothing; ./lid-watchdog.nix
@@ -74,16 +107,9 @@
     # mullvad
     nextcloud-client
     ollama
-    # nixpkgs' opencode 2.2.5 node_modules hash is stale; fixed on master in
-    # NixOS/nixpkgs@c399e1b7fb but not yet in nixos-unstable. Drop the override
-    # (back to plain `opencode`) once the channel includes it.
-    (opencode.overrideAttrs (old: {
-      node_modules = old.node_modules.overrideAttrs {
-        outputHash = "sha256-prx9dX7kUvs/E3zopkaPk5LXh3xJAy5sZeum/W8L7cA=";
-      };
-    }))
     python314
     rocketchat-desktop
+    sops # edit secrets/sops-secrets.yaml
     sparrow
     uv # python package manager
     # xdg-utils
@@ -96,11 +122,6 @@
 
   # Enable the GNOME Desktop Environment
   services.desktopManager.gnome.enable = true;
-  # Enable fractional scaling in GNOME
-  services.desktopManager.gnome.extraGSettingsOverrides = ''
-    [org.gnome.mutter]
-    experimental-features=['scale-monitor-framebuffer']
-  '';
   # Enable the GNOME login manager
   services.displayManager.gdm.enable = true;
 

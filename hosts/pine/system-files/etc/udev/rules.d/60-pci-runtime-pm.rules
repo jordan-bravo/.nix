@@ -1,0 +1,7 @@
+# Let idle PCI devices power down (kernel default for these is "on").
+# NVMe SSD
+ACTION=="add", SUBSYSTEM=="pci", ATTR{class}=="0x010802", ATTR{power/control}="auto"
+# Ethernet controllers (e1000e)
+ACTION=="add", SUBSYSTEM=="pci", ATTR{class}=="0x020000", ATTR{power/control}="auto"
+# Wi-Fi (iwlwifi CNVi)
+ACTION=="add", SUBSYSTEM=="pci", ATTR{class}=="0x028000", ATTR{power/control}="auto"

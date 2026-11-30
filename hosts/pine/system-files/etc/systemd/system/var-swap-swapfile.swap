@@ -1,0 +1,9 @@
+[Unit]
+Description=Disk swap file for hibernation (low priority, zram stays first)
+
+[Swap]
+What=/var/swap/swapfile
+Priority=10
+
+[Install]
+WantedBy=swap.target
