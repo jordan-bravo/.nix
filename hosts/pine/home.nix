@@ -146,6 +146,7 @@
     "com.brave.Browser"
     # "com.github.PintaProject.Pinta"
     "com.github.tchx84.Flatseal"
+    "dev.deedles.Trayscale"
     "md.obsidian.Obsidian"
     "org.gnome.Calculator"
     "org.mozilla.firefox"
@@ -290,6 +291,18 @@
     # and does not read kdeglobals, so only Qt apps are affected. See the header
     # of ./kdeglobals for the full rationale.
     configFile."kdeglobals".source = ./kdeglobals;
+    # Start Trayscale (flatpak) in the tray on login. It has no autostart
+    # setting of its own; systemd's XDG autostart generator turns this into
+    # app-dev.deedles.Trayscale@autostart.service.
+    configFile."autostart/dev.deedles.Trayscale.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=Trayscale
+      Icon=dev.deedles.Trayscale
+      Exec=/usr/bin/flatpak run dev.deedles.Trayscale --hide-window
+      Terminal=false
+      X-Flatpak=dev.deedles.Trayscale
+    '';
     desktopEntries = {
       # cursor = {
       #   name = "Cursor Editor";
@@ -436,26 +449,6 @@
     #     X-Desktop-File-Install-Version=0.28
     #     X-Flatpak-RenamedFrom=signal-desktop.desktop;
     #     X-Flatpak=org.signal.Signal
-    #   '';
-    # };
-    # trayscale-desktop-entry = {
-    #   target = ".local/share/applications/dev.deedles.Trayscale.desktop";
-    #   enable = true;
-    #   text = ''
-    #     [Desktop Entry]
-    #     Version=1.0
-    #     Type=Application
-    #     Name=Trayscale
-    #     GenericName=Tailscale Client
-    #     Comment=An unofficial GUI interface for the Tailscale daemon.
-    #     Categories=System;GNOME;GTK;
-    #     Keywords=tailscale;vpn;
-    #     Icon=dev.deedles.Trayscale
-    #     Exec=flatpak run dev.deedles.Trayscale --hide-window
-    #     Terminal=false
-    #     SingleMainWindow=true
-    #     X-GNOME-UsesNotifications=true
-    #     X-Flatpak=dev.deedles.Trayscale
     #   '';
     # };
   };
