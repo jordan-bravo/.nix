@@ -1,15 +1,9 @@
-# Declarative flatpak management via nix-flatpak (home-manager module).
-# The nix-flatpak module itself is injected in flake.nix:
-# home-manager.sharedModules for NixOS hosts, modules list for standalone hosts.
-# Per-host apps are declared in each host's home.nix via services.flatpak.packages;
-# do not add apps here.
+# Declarative flatpak management (nix-flatpak). Module injected in flake.nix;
+# per-host apps go in that host's home.nix, not here.
 { pkgs, ... }:
 let
-  # The KStyle.Adwaita runtime extension provides the Adwaita/Adwaita-Dark Qt
-  # styles. It is branch-locked to the KDE runtime version and marked
-  # no-autodownload upstream, so `flatpak update` never pulls new branches of
-  # it. This script installs the matching extension branch for every installed
-  # KDE runtime branch; it runs after each nix-flatpak install/update pass.
+  # KStyle.Adwaita is branch-locked and no-autodownload, so install the
+  # matching branch for every installed KDE runtime.
   kstyleAdwaitaSync = pkgs.writeShellScript "flatpak-kstyle-adwaita-sync" ''
     set -eu
     flatpak=${pkgs.flatpak}/bin/flatpak
@@ -29,10 +23,7 @@ in
 {
   services.flatpak = {
     enable = true;
-    # Flathub is the only declared remote. Remotes added imperatively are left
-    # alone unless uninstallUnmanaged = true (which would also uninstall any
-    # apps not declared in services.flatpak.packages — enable per-host only
-    # after declaring that host's apps).
+    # Flathub only; imperatively added remotes are left alone.
     remotes = [
       {
         name = "flathub";
@@ -43,20 +34,14 @@ in
       enable = true;
       onCalendar = "daily";
     };
-    # Adwaita Dark for all Qt flatpaks. The gnome platform theme supplies no
-    # palette, so Qt falls back to the Adwaita-Dark style's own dark palette;
-    # the default gtk3 platform theme would inject a light palette and produce
-    # a mixed light/dark UI. GTK flatpaks follow the desktop's dark
-    # color-scheme via the settings portal and need no override.
+    # Dark palette for Qt flatpaks; the gnome platform theme supplies none.
     overrides.global.Environment = {
       QT_QPA_PLATFORMTHEME = "gnome";
       QT_STYLE_OVERRIDE = "Adwaita-Dark";
     };
   };
 
-  # Run the KStyle sync after nix-flatpak's install pass (triggered at
-  # activation) and after its daily update timer, so new KDE runtime branches
-  # get their Adwaita style extension without manual config bumps.
+  # Run the KStyle sync after each flatpak pass so new KDE branches get styled.
   systemd.user.services = {
     flatpak-kstyle-adwaita-sync = {
       Unit = {
@@ -64,6 +49,7 @@ in
         After = [
           "flatpak-managed-install.service"
           "flatpak-managed-install-timer.service"
+          "flatpak-user-update.service"
         ];
       };
       Service = {
@@ -73,5 +59,40 @@ in
     };
     flatpak-managed-install.Unit.Wants = [ "flatpak-kstyle-adwaita-sync.service" ];
     flatpak-managed-install-timer.Unit.Wants = [ "flatpak-kstyle-adwaita-sync.service" ];
+
+    # A real `flatpak update`: nix-flatpak's timer only installs declared
+    # apps, never undeclared apps or runtimes/extensions.
+    flatpak-user-update = {
+      Unit = {
+        Description = "Update all user flatpaks (apps, runtimes, extensions)";
+        Documentation = [ "man:flatpak-update(1)" ];
+        # After nix-flatpak's pass so they don't race for the deploy lock.
+        After = [ "flatpak-managed-install-timer.service" ];
+        # New KDE branches need their KStyle.Adwaita extension.
+        Wants = [ "flatpak-kstyle-adwaita-sync.service" ];
+        # Retry past a busy deploy lock, but not forever.
+        StartLimitIntervalSec = "6h";
+        StartLimitBurst = 3;
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.flatpak}/bin/flatpak --user update --noninteractive";
+        Restart = "on-failure";
+        RestartSec = "30min";
+        Nice = 19;
+        IOSchedulingClass = "idle";
+      };
+    };
+  };
+
+  systemd.user.timers.flatpak-user-update = {
+    Unit.Description = "Daily full flatpak update";
+    Timer = {
+      OnCalendar = "06:00";
+      # Missed while off/asleep -> runs at next boot.
+      Persistent = true;
+      RandomizedDelaySec = "30m";
+    };
+    Install.WantedBy = [ "timers.target" ];
   };
 }
