@@ -144,14 +144,31 @@
   services.flatpak.packages = [
     "app.grayjay.Grayjay"
     "com.brave.Browser"
+    "com.getmailspring.Mailspring"
     # "com.github.PintaProject.Pinta"
     "com.github.tchx84.Flatseal"
+    "com.nextcloud.desktopclient.nextcloud"
     "dev.deedles.Trayscale"
     "md.obsidian.Obsidian"
+    "org.gajim.Gajim"
     "org.gnome.Calculator"
+    "org.gnome.Loupe"
+    "org.gnome.Papers"
     "org.mozilla.firefox"
+    "org.onlyoffice.desktopeditors"
     "org.signal.Signal"
     "org.videolan.VLC"
+    # Night light: bundle-only app (no Flathub ref). Pinned to a release;
+    # bump url + hash together to move it.
+    {
+      appId = "io.github.cosmic_ext_nightlight";
+      sha256 = "sha256-qUGNWW673e8mClvpt4tHcSlFZ9IMspC7LacBWLyuIug=";
+      bundle = "${pkgs.fetchurl {
+        name = "cosmic-ext-nightlight-0.7.0.flatpak";
+        url = "https://github.com/cosmic-nightlight/cosmic-ext-nightlight/releases/download/v0.7.0/cosmic-ext-nightlight-0.7.0.flatpak";
+        hash = "sha256-qUGNWW673e8mClvpt4tHcSlFZ9IMspC7LacBWLyuIug=";
+      }}";
+    }
   ];
 
   # Flatpak Qt dark-theme override, pine-specific. The shared flatpak.nix sets
