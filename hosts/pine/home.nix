@@ -166,6 +166,11 @@
   services.flatpak.overrides.global.Environment.QT_QPA_PLATFORMTHEME =
     pkgs.lib.mkForce "kde";
 
+  # Mailspring's installed flatpak is missing the org.freedesktop.secrets bus
+  # permission its upstream manifest declares, so it cannot reach the keyring.
+  services.flatpak.overrides."com.getmailspring.Mailspring"."Session Bus Policy" =
+    { "org.freedesktop.secrets" = "talk"; };
+
   programs = {
     bat = {
       enable = true;
@@ -258,7 +263,12 @@
     gpg-agent = {
       enable = true;
       enableZshIntegration = true;
-      maxCacheTtl = 4;
+      # Cache TTLs are in SECONDS. Fedora 45 COSMIC dropped gnome-keyring, so
+      # the secret service no longer stores the passphrase and every signing
+      # prompt fell through to curses; the agent cache is now the only thing
+      # that remembers it. (Was maxCacheTtl = 4, i.e. 4 seconds.)
+      defaultCacheTtl = 28800; # 8h
+      maxCacheTtl = 604800; # 7d
       pinentry.package = pkgs.pinentry-gnome3;
       verbose = true;
     };
