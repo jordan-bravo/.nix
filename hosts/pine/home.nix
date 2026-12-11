@@ -126,6 +126,12 @@
     style.name = "adwaita-dark";
   };
 
+  # COSMIC's XWayland never mirrors the Wayland clipboard onto the X11
+  # selection CopyQ watches, so the default X backend misses copies made in
+  # native Wayland apps. COSMIC implements ext-data-control, so run natively.
+  # (Not in hm-workstation.nix: tux is GNOME, which has no data-control.)
+  services.copyq.forceXWayland = false;
+
   imports = [
     ../../modules/home-manager/hm-all.nix
     ../../modules/home-manager/hm-workstation.nix
