@@ -193,6 +193,22 @@
         # nginxConfig = {};
       };
     };
+    # nix-bitcoin's mempool websocket location redefines proxy headers but omits
+    # X-Forwarded-Host/Server from recommendedProxySettings, which fails gixy
+    nginx.virtualHosts."mempool".extraConfig =
+      let
+        snippets = config.services.mempool.frontend.nginxConfig;
+        wsHeaders = "proxy_set_header X-Forwarded-Proto $scheme;";
+      in
+      lib.mkForce (
+        snippets.staticContent
+        + builtins.replaceStrings [ wsHeaders ] [
+          ''
+            ${wsHeaders}
+                      proxy_set_header X-Forwarded-Host $host;
+                      proxy_set_header X-Forwarded-Server $hostname;''
+        ] snippets.proxyApi
+      );
     tailscale.useRoutingFeatures = "client";
     tor = {
       enable = true;
