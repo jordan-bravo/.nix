@@ -270,6 +270,12 @@
     };
     onlyoffice = {
       enable = true;
+      # x2t's doctrenderer doesn't compile against the v8 in nodejs >= 26
+      # (removed v8::Context::GetIsolate); build it against nodejs 24.
+      package = pkgs.onlyoffice-documentserver.override {
+        callPackage =
+          fn: args: pkgs.callPackage fn (args // { nodejs-slim = pkgs.nodejs-slim_24; });
+      };
       hostname = "sovserv.snowy-hops.ts.net";
       jwtSecretFile = config.sops.secrets."onlyoffice/jwt-secret".path;
       securityNonceFile = config.sops.secrets."onlyoffice/security-nonce".path;
