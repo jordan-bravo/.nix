@@ -79,7 +79,7 @@
       xlsclients # Lists any applications running under Xwayland
 
       # Programming language tools (lang servers, formatters, etc.)
-      ccls # C/c++ language server powered by clang
+      # ccls # C/c++ language server; doesn't build against current Clang
       nil
       nixd
       nixfmt # Code formatter for nix
