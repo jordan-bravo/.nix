@@ -527,7 +527,7 @@ in
     settings = {
       model = {
         provider = "custom";
-        base_url = "http://127.0.0.1:8080/v1";
+        base_url = "http://127.0.0.1:8090/v1";
         default = "deepseek-v4-1-flash-1214";
         key_env = "MAPLE_API_KEY";
       };
@@ -550,6 +550,10 @@ in
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
       ExecStart = "${mapleProxy}/bin/maple-proxy";
+      Environment = [
+        "MAPLE_HOST=127.0.0.1"
+        "MAPLE_PORT=8090"
+      ];
       EnvironmentFile = config.sops.secrets."hermes/env".path;
       Restart = "on-failure";
       RestartSec = 5;
