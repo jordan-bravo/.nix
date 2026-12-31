@@ -20,7 +20,6 @@
       # blueman # GTK-based Bluetooth Manager
       # brightnessctl # Read and control device brightness
       # clang # C language family frontend for LLVM
-      claude-code # Claude Code editor
       # code-cursor # Cursor IDE
       curl # Command line tool for transferring files with URL syntax
       cursor-cli # Cursor CLI

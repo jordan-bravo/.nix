@@ -43,7 +43,6 @@
     "flakes"
   ];
   environment.systemPackages = with pkgs; [
-    claude-code
     doggo # Replacement for dig
     duf # Disk Usage/Free Utility
     dust # du + rust = dust. Like du but more intuitive
