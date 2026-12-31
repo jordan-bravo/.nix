@@ -16,6 +16,9 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    hermes-agent = {
+      url = "github:NousResearch/hermes-agent";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -121,6 +124,7 @@
           specialArgs = { inherit inputs; };
           modules = [
             ./hosts/sovserv/configuration.nix
+            inputs.hermes-agent.nixosModules.default
             home-manager.nixosModules.home-manager
             {
               # home-manager.extraSpecialArgs = { inherit inputs; };

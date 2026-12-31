@@ -2,6 +2,29 @@
 
 { config, lib, pkgs, ... }:
 
+let
+  mapleProxy = pkgs.stdenv.mkDerivation {
+    pname = "maple-proxy";
+    version = "3.4.3";
+    src = pkgs.fetchurl {
+      url = "https://github.com/MaplePrivacyLabs/Maple/releases/download/v3.4.3/maple-proxy-linux-x86_64.tar.gz";
+      hash = "sha256-vX1hOtsC7NTynF0GyhaJf+y6lF5qSNawF7lS55cDm5k=";
+    };
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    buildInputs = [ pkgs.stdenv.cc.cc.lib ];
+    sourceRoot = ".";
+    unpackPhase = "tar -xzf $src";
+    dontBuild = true;
+    installPhase = ''
+      install -Dm755 maple-proxy $out/bin/maple-proxy
+    '';
+  };
+  # OnlyOffice in this nixpkgs builds against nodejs-slim 26, whose V8 API
+  # dropped v8::Context::GetIsolate. Pin nodejs-slim to 24 for OnlyOffice.
+  pkgsNode24 = pkgs.extend (final: prev: {
+    nodejs-slim = prev.nodejs-slim_24;
+  });
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -270,6 +293,7 @@
     };
     onlyoffice = {
       enable = true;
+      package = pkgsNode24.onlyoffice-documentserver;
       hostname = "sovserv.snowy-hops.ts.net";
       jwtSecretFile = config.sops.secrets."onlyoffice/jwt-secret".path;
       securityNonceFile = config.sops.secrets."onlyoffice/security-nonce".path;
@@ -321,6 +345,8 @@
         group = "onlyoffice";
         mode = "0440";
       };
+      # MAPLE_API_KEY + HERMES_DASHBOARD_BASIC_AUTH_* env file for maple-proxy and hermes-agent.
+      "hermes/env" = { };
     };
   };
 
@@ -501,4 +527,67 @@
   #     EnvironmentFile = "${config.sops.secrets."caddy/cloudflare/api-token-env-var".path}";
   #   };
   # };
+
+  services.hermes-agent = {
+    enable = true;
+    addToSystemPackages = true;
+    environmentFiles = [ config.sops.secrets."hermes/env".path ];
+    settings = {
+      model = {
+        provider = "custom";
+        base_url = "http://127.0.0.1:8080/v1";
+        default = "deepseek-v4-1-flash-1214";
+        key_env = "MAPLE_API_KEY";
+      };
+      webapp = {
+        enabled = true;
+        host = "127.0.0.1";
+        port = 9120;
+        public_url = "https://sovserv.snowy-hops.ts.net:9120";
+      };
+    };
+  };
+
+  # main runs the `hermes` CLI against the gateway's state via the hermes group.
+  users.users.main.extraGroups = [ "hermes" ];
+
+  systemd.services.maple-proxy = {
+    description = "Maple Proxy (local OpenAI-compatible endpoint for Maple.ai)";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      ExecStart = "${mapleProxy}/bin/maple-proxy";
+      EnvironmentFile = config.sops.secrets."hermes/env".path;
+      Restart = "on-failure";
+      RestartSec = 5;
+      DynamicUser = true;
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectHome = true;
+      ProtectSystem = "strict";
+      RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" ];
+    };
+  };
+
+  systemd.services.hermes-agent = {
+    after = [ "maple-proxy.service" ];
+    wants = [ "maple-proxy.service" ];
+  };
+
+  systemd.services.tailscale-serve-hermes = {
+    description = "Expose Hermes Webapp via Tailscale Serve";
+    after = [
+      "tailscaled.service"
+      "hermes-agent.service"
+    ];
+    wants = [ "tailscaled.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      User = "main";
+      ExecStart = "${config.services.tailscale.package}/bin/tailscale serve --bg --https=9120 http://127.0.0.1:9120";
+    };
+  };
 }
